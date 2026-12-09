@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airo OS &amp; Язык программирования Giodot / Geodot</title>
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            font-family: "Courier New", Courier, monospace;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.6;
+        }
+        h1, h2, h3 {
+            border-bottom: 2px solid #000000;
+            padding-bottom: 6px;
+            margin-top: 32px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+        th, td {
+            border: 1px solid #000000;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        pre {
+            border: 1px solid #000000;
+            padding: 12px;
+            overflow-x: auto;
+        }
+        .box {
+            border: 2px solid #000000;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        a {
+            color: #000000;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AIRO OS v1.0 &amp; ЯЗЫК ПРОГРАММИРОВАНИЯ GIODOT / GEODOT</h1>
+    <p><strong>Архитектура:</strong> x86 32-bit Protected Mode (Ring-0) | <strong>Фундамент ядра:</strong> StopScreen Hybrid Kernel | <strong>Язык разработки:</strong> Giodot v2.0</p>
+
+    <div class="box">
+        <strong>Файлы для скачивания и запуска:</strong><br>
+        1. <a href="airo-os.iso">Скачать образ операционной системы (airo-os.iso)</a><br>
+        2. <a href="README_ПЕРЕД_ЗАПУСКОМ.txt">Читать инструкцию: что нужно скачать для запуска (README_ПЕРЕД_ЗАПУСКОМ.txt)</a><br>
+        3. Папка <strong>AiroOS-Source/</strong> — полный исходный код ОС на языке Giodot и x86 Assembly.<br>
+        4. Папка <strong>Geodot-Language/</strong> — компилятор giodotc, консольная IDE geodot-ide и библиотеки.
+    </div>
+
+    <h2>1. Технические факты об операционной системе Airo OS</h2>
+    <ul>
+        <li><strong>Прямое исполнение в нулевом кольце защиты (Ring-0):</strong> Ядро загружается через стандартный протокол Multiboot / GNU GRUB2 по физическому адресу <code>0x00100000</code> (1 МБ) с собственным стеком 16 КБ и таблицами дескрипторов GDT/IDT.</li>
+        <li><strong>Нулевой слой лишних зависимостей (Bare-Bones Architecture):</strong> После установки через встроенный мастер (<code>install</code>) система развёртывается на диск без предустановленного стороннего ПО — только чистое ядро, драйверы и командная оболочка.</li>
+        <li><strong>Аппаратный драйвер жёсткого диска ATA PIO LBA28:</strong> Прямая работа с регистрами первичного контроллера IDE (порты <code>0x1F0..0x1F7</code>), поблочное форматирование секторов и запись суперблока файловой системы <code>AIROFS_V1</code> в сектор LBA 1.</li>
+        <li><strong>Прямой вывод в видеопамять VGA (0xB8000):</strong> Текстовая консоль 80×25 работает напрямую с контроллером экрана без обращения к медленным прерываниям BIOS, поддерживая аппаратный скроллинг и 16-цветную палитру.</li>
+        <li><strong>Прямой драйвер PS/2 контроллера Intel 8042:</strong> Чтение скан-кодов клавиатуры напрямую через порты <code>0x60</code> и <code>0x64</code> с поддержкой комбинаций клавиш (<code>Ctrl+C</code>, <code>Ctrl+O</code>, <code>Ctrl+R</code>) и стрелок навигации.</li>
+        <li><strong>Система защиты и диагностики StopScreen:</strong> При критическом исключении или ручном вызове <code>panic</code> ядро перехватывает управление, выводит дамп регистров процессора (EAX, EBX, CR0, CR3) и автоматически перезагружает машину через 5 секунд импульсом сброса <code>0xFE</code>.</li>
+        <li><strong>Авторизация при загрузке:</strong> Учётная запись пользователя, имя хоста и пароль сохраняются в суперблоке жёсткого диска и проверяются при каждом включении компьютера.</li>
+    </ul>
+
+    <h2>2. Сравнительная таблица подсистем Airo OS</h2>
+    <table>
+        <tr>
+            <th>Подсистема</th>
+            <th>Реализация</th>
+            <th>Ключевые возможности</th>
+        </tr>
+        <tr>
+            <td>Загрузчик и Ядро</td>
+            <td>Multiboot + x86 ASM + Giodot</td>
+            <td>Защищённый режим 32-бит, SSE/SSE2, кэши L1/L2, таймер PIT 1000 Гц</td>
+        </tr>
+        <tr>
+            <td>Дисковая подсистема</td>
+            <td>ATA PIO LBA28 + airoFS</td>
+            <td>Форматирование секторов, запись суперблока, навигация <code>fm</code>, <code>cd</code>, <code>ls</code>, <code>cat</code></td>
+        </tr>
+        <tr>
+            <td>Встроенная среда разработки</td>
+            <td>Geodot Nano IDE</td>
+            <td>Редактор кода в стиле nano прямо в ядре, компиляция и запуск по <code>Ctrl+R</code></td>
+        </tr>
+        <tr>
+            <td>Сетевой стек и Интернет</td>
+            <td>Intel e1000 + UART COM1 Bridge</td>
+            <td>Консольный веб-браузер (<code>browse</code>), загрузка файлов (<code>wget</code>)</td>
+        </tr>
+        <tr>
+            <td>Модули кибербезопасности</td>
+            <td>Модульные скрипты <code>.giod</code></td>
+            <td>Анализатор трафика <code>airo-shark</code>, пассивный OSINT (<code>ddos_intel</code>), аудит SSL, Nmap</td>
+        </tr>
+    </table>
+
+    <h2>3. О языке программирования Giodot / Geodot</h2>
+    <p><strong>Giodot (Geodot)</strong> — компилируемый системный и прикладной язык программирования, созданный для разработки как низкоуровневых компонентов операционных систем, так и прикладных программ для Windows и Linux.</p>
+    <ul>
+        <li><strong>Мультиплатформенная компиляция:</strong> Компилятор <code>giodotc</code> собирает 16/32-битные загрузочные сектора и ядра ОС (<code>START PROGRAMM:KERNEL</code>), консольные утилиты (<code>CONSOLE</code>), автономные исполняемые файлы Windows <code>.exe</code> со встроенной фирменной иконкой (<code>WIN_EXE</code>), графические окна Win32 API (<code>WIN_GUI</code>) и динамические библиотеки <code>.dll</code>.</li>
+        <li><strong>Модульность:</strong> Поддержка импорта модулей (<code>IMPORT</code>), прямых вставок на ассемблере (<code>ASM:INLINE</code> / <code>ASM:INCLUDE</code>) и C++ (<code>CPP:INCLUDE</code>).</li>
+        <li><strong>Собственная консольная IDE:</strong> В комплект входит консольный редактор <code>geodot-ide</code> с подсветкой синтаксиса и мгновенной сборкой по клавише F5 / Ctrl+R.</li>
+    </ul>
+
+    <h3>Пример кода на языке Giodot</h3>
+    <pre>START PROGRAMM:CONSOLE
+POSITIOM:AIRO_APP
+
+FUNC main_demo() -> void
+    PRINTX("Hello from Airo OS &amp; Giodot Language!")
+    SYS:INFO
+END:FUNC
+
+CALL main_demo()
+:STOPE</pre>
+
+    <h2>4. Системные требования для запуска</h2>
+    <ul>
+        <li><strong>Процессор:</strong> Любой x86 / x86_64 совместимый процессор (Intel или AMD).</li>
+        <li><strong>Оперативная память:</strong> От 32 МБ ОЗУ (рекомендуется 256 МБ).</li>
+        <li><strong>Накопитель:</strong> Виртуальный или физический IDE/ATA диск от 16 МБ для установки системы.</li>
+        <li><strong>Эмуляторы:</strong> QEMU (<code>qemu-system-i386</code>), Oracle VirtualBox, VMware Workstation или запись на USB-флешку.</li>
+    </ul>
+
+</body>
+</html>
